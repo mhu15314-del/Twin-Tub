@@ -1,0 +1,19 @@
+# Free-Board / Local Blackboard runtime state & workspace artifacts
+_board/
+work/
+out/
+.local_blackboard.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

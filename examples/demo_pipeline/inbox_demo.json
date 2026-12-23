@@ -1,0 +1,73 @@
+{
+  "fail_fast": true,
+  "stages": [
+    {
+      "name": "Stage 0: Inspect workspace",
+      "mode": "serial",
+      "tasks": [
+        {
+          "id": "inspect_tree",
+          "type": "inspect",
+          "action": "list_tree",
+          "title": "Scan workspace directory tree",
+          "paths": ["."],
+          "max_depth": 2
+        }
+      ]
+    },
+    {
+      "name": "Stage 1: Prepare shards",
+      "mode": "serial",
+      "tasks": [
+        {
+          "id": "prep",
+          "title": "Prepare 3 range shards",
+          "cwd": ".",
+          "command": "{python} examples/demo_pipeline/step1_prep.py",
+          "timeout_sec": 60
+        }
+      ]
+    },
+    {
+      "name": "Stage 2: Parallel prime counting (x3)",
+      "mode": "parallel",
+      "max_workers": 3,
+      "tasks": [
+        {
+          "id": "worker_1",
+          "title": "Count primes in [2..50000]",
+          "cwd": ".",
+          "command": "{python} examples/demo_pipeline/step2_worker.py 1",
+          "timeout_sec": 60
+        },
+        {
+          "id": "worker_2",
+          "title": "Count primes in [50001..100000]",
+          "cwd": ".",
+          "command": "{python} examples/demo_pipeline/step2_worker.py 2",
+          "timeout_sec": 60
+        },
+        {
+          "id": "worker_3",
+          "title": "Count primes in [100001..150000]",
+          "cwd": ".",
+          "command": "{python} examples/demo_pipeline/step2_worker.py 3",
+          "timeout_sec": 60
+        }
+      ]
+    },
+    {
+      "name": "Stage 3: Merge & report",
+      "mode": "serial",
+      "tasks": [
+        {
+          "id": "merge",
+          "title": "Merge shards into out/demo_run/report.md",
+          "cwd": ".",
+          "command": "{python} examples/demo_pipeline/step3_merge.py",
+          "timeout_sec": 60
+        }
+      ]
+    }
+  ]
+}
