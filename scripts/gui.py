@@ -1,8 +1,8 @@
 """
-Local Blackboard GUI v3.4 (scripts/gui.py)
+Local Blackboard GUI v3.5 (scripts/gui.py)
 Obsidian Glass Single-Column Floating HUD for Web/Cloud LLMs (100% Python stdlib).
 
-New in v3.4:
+New in v3.5:
 - Native Windows HiDPI awareness (SetProcessDpiAwareness before Tk init) + crisp Microsoft YaHei UI fonts (zero fuzziness)
 - Merged top status line into Row 1 (removed duplicate Blackboard title & bottom status bar to save vertical space)
 - Sleek 9px dark Obsidian ttk.Scrollbar across all panels (no white native scrollbars)
@@ -33,7 +33,7 @@ if str(_THIS_DIR) not in sys.path:
 
 import runner  # noqa: E402
 
-APP_VERSION = "v3.4"
+APP_VERSION = "v3.5"
 
 # Platform-tuned crisp UI & monospace fonts
 UI_FONT = "Microsoft YaHei UI" if os.name == "nt" else "Segoe UI"
@@ -458,9 +458,10 @@ class BlackboardGUI:
             highlightthickness=0,
         ).pack(side="left", padx=(0, 6))
 
-        self._mk_btn(
-            r3, "📖 开局", self.on_copy_starter_prompt, bg=BTN_DARK, fg=ACCENT_CYAN, padx=8, pady=2, font_size=9
-        ).pack(side="right")
+        self.btn_starter = self._mk_btn(
+            r3, "✨ 开局Prompt", self.on_copy_starter_prompt, bg=ACCENT_AMBER, fg="#090d16", padx=8, pady=2, font_size=9, bold=True
+        )
+        self.btn_starter.pack(side="right")
 
         # === Zone 2: Hero 3-Step Main Loop (① 解包 -> ② 执行/停止 -> ③ 摘要 + 短反馈) ===
         hero = tk.Frame(container, bg=BG_MAIN)
@@ -828,6 +829,36 @@ class BlackboardGUI:
                 label = f"📊 ~{k_used:.1f}k/{k_cap}k ↺"
         self.btn_token_meter.config(text=label, fg=fg, bg=bg, activebackground=bg, activeforeground=fg)
         self._update_debug_dock_visuals()
+        self._update_starter_btn_visuals()
+
+    def _is_fresh_session(self) -> bool:
+        return (
+            self.session_tokens == 0
+            and not self.pipeline.get("stages")
+            and not runner.LATEST_MD_PATH.exists()
+        )
+
+    def _update_starter_btn_visuals(self) -> None:
+        if not hasattr(self, "btn_starter"):
+            return
+        if self._is_fresh_session():
+            self.btn_starter.config(
+                text="✨ 开局Prompt",
+                bg=ACCENT_AMBER,
+                fg="#090d16",
+                activebackground="#d97706",
+                activeforeground="#090d16",
+                font=(UI_FONT, 9, "bold"),
+            )
+        else:
+            self.btn_starter.config(
+                text="📖 开局Prompt",
+                bg="#12263a",
+                fg=ACCENT_CYAN,
+                activebackground="#1d3b58",
+                activeforeground="#ffffff",
+                font=(UI_FONT, 9),
+            )
 
     def _update_debug_dock_visuals(self) -> None:
         if not hasattr(self, "debug_dock"):
@@ -951,9 +982,15 @@ class BlackboardGUI:
             self.lbl_queue_stats.config(text=f"{len(stages)} 阶段 / {total_tasks} 任务", fg=ACCENT_CYAN)
         if not stages:
             extra_hint = "\n检测到失败断点，可点下方「↩ 恢复队列」续跑。" if runner.has_last_failed_pipeline() else ""
-            self._set_detail_text(
-                "当前无待执行任务。点「① 📥 解包」粘贴 AI 回复，或等直连 AI 写入 inbox.json。" + extra_hint
-            )
+            if self._is_fresh_session():
+                self._set_detail_text(
+                    "✨ 新环境就绪：先点上方亮起的「✨ 开局Prompt」发给 AI，再点「① 📥 解包」粘贴回复。" + extra_hint
+                )
+            else:
+                self._set_detail_text(
+                    "当前无待执行任务。点「① 📥 解包」粘贴 AI 回复，或点「📖 开局Prompt」重新发开局协议。" + extra_hint
+                )
+        self._update_starter_btn_visuals()
 
         if hasattr(self, "btn_restore_failed"):
             has_bk = runner.has_last_failed_pipeline()
