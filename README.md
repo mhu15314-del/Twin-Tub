@@ -2,12 +2,22 @@
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![Python 3.10+ Stdlib Only](https://img.shields.io/badge/Python-3.10%2B%20Stdlib%20Only-38bdf8.svg)](https://www.python.org/)
-[![Platform: Windows 10/11 First](https://img.shields.io/badge/Windows%2010%2F11-HiDPI%20HUD-10b981.svg)](#快速上手30-秒)
+[![Platform: Windows 10/11 First](https://img.shields.io/badge/Windows%2010%2F11-First-10b981.svg)](#快速上手30-秒)
 
-**Zero-Dependency Floating HUD & Multi-Stage Local Executor for Web/Cloud LLMs**  
+**Zero-Dependency Floating Sidebar & Multi-Stage Local Executor for Web/Cloud LLMs**  
 面向网页大模型与云端 AI 助手的**零依赖单栏悬浮本地执行台**——不碰反代、不爬网页、无需 API Key、100% 人工审批触发。专为**用 32K 等免费/短上下文网页大模型低成本驱动本地多阶段 Python 与 FFmpeg 流水线**而设计。
 
 ![Free-Board floating beside web AI chat](assets/hero_sidekick.jpg)
+
+## 实录演示：两轮对话跑通 2D → 3D 流水线
+
+![Free-Board demo: two loops from 2D to 3D Ulam spiral video](assets/demo.gif)
+
+> 免费网页版 Gemini + Free-Board 全程实录（变速剪辑，约 42 秒）：
+> 1. **第一轮**：描述需求 → 复制 AI 回复 → 「📥 解包」→「▶ 执行」（3.6 秒跑完环境检测 + 2D 乌拉姆螺旋图与 10 秒视频）→「📄 摘要」贴回聊天框 → 打开 `out/` 查看成品。
+> 2. **第二轮**：一句话追加“做个 3D 的视频” → 同样三步（15 秒渲染 240 帧 3D 环绕视频）→ 摘要回传，2D 与 3D 成品齐全。
+>
+> 全程没有 API Key、没有反代，每一次执行都由人工点击触发。
 
 ## 界面一览
 
@@ -18,7 +28,7 @@
 ## 核心特性
 
 - **零依赖原生应用体验（无黑框）**：100% Python 标准库（`tkinter`），无需 `pip install`、无需 Node/Electron 或 50MB 打包体积。通过 `pythonw.exe` + 专属图标（`blackboard.ico`）+ Windows `AppUserModelID` + `CREATE_NO_WINDOW` 实现全程无黑框运行、可固定到任务栏、关窗自动终止所有子进程树。
-- **单栏置顶曜石玻璃 HUD（v3.4）**：专为贴在浏览器侧边设计，支持一键置顶（`📌 置顶`）、一键半透（`💧 半透`）、Windows 11 原生暗色标题栏与系统级 HiDPI 清晰字体渲染，自定义 9px 深色窄滚动条。
+- **单栏置顶悬浮窗（v3.4）**：专为贴在浏览器侧边设计，支持一键置顶（`📌 置顶`）、一键半透（`💧 半透`）、Windows 11 原生暗色标题栏与系统级 HiDPI 清晰字体渲染，自定义 9px 深色窄滚动条。
 - **双模式极简主循环**：
   - **网页端复制粘贴模式（32K 短上下文省流）**：一键复制开局 Prompt → 模型用单个四反引号（`` ````text ``）打包 `<<<BB_FILE>>>`、`<<<BB_PATCH>>>` 与 `<<<BB_INBOX>>>` → 点 **「① 📥 解包」→「② ▶ 执行」→「③ 📄 摘要」** 贴回网页聊天框。
   - **本地直连模式**：AI 直接写入脚本与 `_board/inbox.json`，跑完点 **「📋 短反馈」** 复制一句话通知 AI 读盘即可。
@@ -67,9 +77,9 @@ Free-Board/
 ├── LICENSE                    # MIT + NO CLAUDE License (MITNC-1.0)
 ├── PROMPT_FOR_AI.md           # 通用网页大模型开局协议
 ├── README.md                  # 项目文档
-├── assets/                    # README 展示截图
+├── assets/                    # README 展示截图与演示 GIF
 ├── scripts/
-│   ├── gui.py                 # 单栏悬浮 HUD 控制台 v3.4（纯 stdlib tkinter）
+│   ├── gui.py                 # 单栏悬浮控制台 v3.4（纯 stdlib tkinter）
 │   ├── runner.py              # 多阶段执行引擎 v2.8 & 剪贴板解包器
 │   ├── blackboard.ico         # Windows 多尺寸应用图标
 │   ├── board_gui.bat          # 无黑框启动脚本
