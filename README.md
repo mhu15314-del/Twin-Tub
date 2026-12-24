@@ -1,4 +1,4 @@
-# Twin-Tub 双缸 (v3.5)
+# Twin-Tub 双缸半自动洗衣机 (v3.5)
 
 > 给网页 AI 用的半自动洗衣机。原名 Free-Board / Local Blackboard，程序内部（窗口标题、快捷方式、`_board/` 目录、`BB_*` 协议标记）沿用旧名，不影响使用。
 
