@@ -1,6 +1,9 @@
 """
-Local Blackboard GUI v3.6 (scripts/gui.py)
+Local Blackboard GUI v3.7 (scripts/gui.py)
 Obsidian Glass Single-Column Floating HUD for Web/Cloud LLMs (100% Python stdlib).
+
+New in v3.7:
+- Guided 3-step Side-Branch Debug lighting (① Copy Debug Pack -> ② Unpack & Resume -> ③ Squash Net Diff back to main)
 
 New in v3.6:
 - First-class Linux desktop UX: dynamic CJK/monospace font detection, X11/Wayland HiDPI scaling (Xft.dpi / GDK_SCALE)
@@ -44,7 +47,7 @@ if str(_THIS_DIR) not in sys.path:
 
 import runner  # noqa: E402
 
-APP_VERSION = "v3.6"
+APP_VERSION = "v3.7"
 
 # Platform-tuned crisp UI & monospace fonts (refined dynamically after Tk init on Linux/macOS)
 UI_FONT = "Microsoft YaHei UI" if os.name == "nt" else ("PingFang SC" if sys.platform == "darwin" else "Sans")
@@ -305,6 +308,8 @@ class BlackboardGUI:
         self.is_topmost: bool = bool(self.prefs.get("always_on_top", False))
         self.is_translucent: bool = bool(self.prefs.get("translucent_mode", True))
         self.side_branch_mode: bool = False
+        self.side_branch_patched: bool = False
+        self.side_branch_green: bool = False
         self.sidebranch_baselines: dict[str, Optional[str]] = {}
 
         self.is_running = False
@@ -701,23 +706,36 @@ class BlackboardGUI:
         )
         self.lbl_debug_badge.pack(side="right")
 
-        dbg_btns = tk.Frame(self.debug_dock, bg=BG_SURFACE)
-        dbg_btns.pack(fill="x")
+        self.lbl_debug_guide = tk.Label(
+            self.debug_dock,
+            text="",
+            bg="#131c2e",
+            fg=FG_TEXT,
+            font=(UI_FONT, 8),
+            anchor="w",
+            justify="left",
+            wraplength=440,
+            padx=6,
+            pady=4,
+        )
+
+        self.dbg_btns = tk.Frame(self.debug_dock, bg=BG_SURFACE)
+        self.dbg_btns.pack(fill="x")
         for c in range(3):
-            dbg_btns.columnconfigure(c, weight=1)
+            self.dbg_btns.columnconfigure(c, weight=1)
 
         self.btn_debug_pack = self._mk_btn(
-            dbg_btns, "🩹 排障包", self.on_copy_debug_pack, bg=BTN_DARK, bold=True, padx=6, pady=5, font_size=9
+            self.dbg_btns, "🩹 排障包", self.on_copy_debug_pack, bg=BTN_DARK, bold=True, padx=6, pady=5, font_size=9
         )
         self.btn_debug_pack.grid(row=0, column=0, sticky="ew", padx=(0, 4))
 
         self.btn_restore_failed = self._mk_btn(
-            dbg_btns, "↩ 恢复队列", self.on_restore_failed_queue, bg=BTN_DARK, padx=6, pady=5, font_size=9
+            self.dbg_btns, "↩ 恢复队列", self.on_restore_failed_queue, bg=BTN_DARK, padx=6, pady=5, font_size=9
         )
         self.btn_restore_failed.grid(row=0, column=1, sticky="ew", padx=2)
 
         self.btn_clean_added = self._mk_btn(
-            dbg_btns, "🧹 清理", self.on_clean_added_files, bg=BTN_DARK, padx=6, pady=5, font_size=9
+            self.dbg_btns, "🧹 清理", self.on_clean_added_files, bg=BTN_DARK, padx=6, pady=5, font_size=9
         )
         self.btn_clean_added.grid(row=0, column=2, sticky="ew", padx=(4, 0))
 
@@ -943,6 +961,8 @@ class BlackboardGUI:
     def _add_session_tokens(self, text: str, force_main: bool = False, tag: str = "") -> int:
         if force_main and self.side_branch_mode:
             self.side_branch_mode = False
+            self.side_branch_patched = False
+            self.side_branch_green = False
         if self.side_branch_mode:
             self._update_token_meter()
             return 0
@@ -1017,31 +1037,77 @@ class BlackboardGUI:
             return
         last_failed = bool(self.last_run_result and self.last_run_result.get("overall") == "FAILED")
         has_bk = runner.has_last_failed_pipeline()
-        if self.side_branch_mode:
+        has_queued = bool(self.pipeline.get("stages"))
+
+        border = BORDER_SUBTLE
+        badge_txt, badge_fg = "主线正常", FG_MUTED
+        guide_txt, guide_bg, guide_fg = "", "#131c2e", FG_TEXT
+        dbg_txt, dbg_bg, dbg_fg = "🩹 排障包", BTN_DARK, FG_TEXT
+        rst_txt, rst_bg, rst_fg = "↩ 恢复队列", BTN_DARK, FG_TEXT
+
+        if self.side_branch_mode and self.side_branch_green:
+            border = ACCENT_GREEN
+            badge_txt, badge_fg = "✅ 步骤 ③/3：已跑绿，回主线", ACCENT_GREEN
+            guide_txt = "③ 支线修通！点上方「③ 📄 摘要」自动带净改动 Diff 回归主线（试错已抹平）"
+            guide_bg, guide_fg = "#0d261e", "#6ee7b7"
+            dbg_txt, dbg_bg, dbg_fg = "🩹 排障包", BTN_DARK, FG_MUTED
+        elif self.side_branch_mode and self.side_branch_patched and has_bk and not has_queued:
+            border = ACCENT_AMBER
+            badge_txt, badge_fg = "⚡ 步骤 ②/3：补丁已落盘", ACCENT_AMBER
+            guide_txt = "② 点下方「↩ 恢复队列」→ 再点「② ▶ 执行」续跑失败阶段"
+            guide_bg, guide_fg = "#271d0b", "#fcd34d"
+            dbg_txt, dbg_bg, dbg_fg = "🩹 重拷排障", BTN_DARK, FG_MUTED
+            rst_txt, rst_bg, rst_fg = "② ↩ 恢复队列", ACCENT_AMBER, "#090d16"
+        elif self.side_branch_mode and self.side_branch_patched and has_queued:
+            border = ACCENT_CYAN
+            badge_txt, badge_fg = "⚡ 步骤 ②/3：队列已就绪", ACCENT_CYAN
+            guide_txt = "② 点上方「② ▶ 执行」跑绿后，再点「③ 📄 摘要」带净 Diff 回主线"
+            guide_bg, guide_fg = "#0e2236", "#7dd3fc"
+            dbg_txt, dbg_bg, dbg_fg = "🩹 重拷排障", BTN_DARK, FG_MUTED
+        elif self.side_branch_mode:
             border = "#8b5cf6"
-            badge_txt, badge_fg = "🟣 支线模式（暂停主线）", ACCENT_CYAN
-            dbg_bg, dbg_fg = "#7c3aed", "#ffffff"
+            badge_txt, badge_fg = "🟣 步骤 ②/3：新窗口修 Bug 中", "#c4b5fd"
+            guide_txt = "已冻结主线计数！把排障包贴给新网页窗口，拿到补丁后点「① 📥 解包」"
+            guide_bg, guide_fg = "#1c1330", "#ddd6fe"
+            dbg_txt, dbg_bg, dbg_fg = "🩹 重拷排障", "#7c3aed", "#ffffff"
+            if has_bk:
+                rst_bg, rst_fg = "#24324d", ACCENT_AMBER
         elif last_failed:
             border = ACCENT_RED
-            badge_txt, badge_fg = "❌ 失败，可点排障包", ACCENT_RED
-            dbg_bg, dbg_fg = ACCENT_RED, "#ffffff"
+            badge_txt, badge_fg = "❌ 步骤 ①/3：开支线修 Bug", ACCENT_RED
+            guide_txt = "① 点「复制排障包」贴给新窗口修（不污染 32K 主线）→ ② 回来解包续跑 → ③ 带净 Diff 回主线"
+            guide_bg, guide_fg = "#2a1215", "#fca5a5"
+            dbg_txt, dbg_bg, dbg_fg = "① 🩹 复制排障包", ACCENT_RED, "#ffffff"
+            if has_bk:
+                rst_bg, rst_fg = "#24324d", ACCENT_AMBER
         elif has_bk:
             border = ACCENT_AMBER
             badge_txt, badge_fg = "⚠️ 有失败断点待恢复", ACCENT_AMBER
-            dbg_bg, dbg_fg = BTN_DARK, FG_TEXT
-        else:
-            border = BORDER_SUBTLE
-            badge_txt, badge_fg = "主线正常", FG_MUTED
-            dbg_bg, dbg_fg = BTN_DARK, FG_TEXT
+            guide_txt = "检测到未完成的失败断点，点「↩ 恢复队列」可从失败阶段直接续跑"
+            guide_bg, guide_fg = "#271d0b", "#fcd34d"
+            rst_txt, rst_bg, rst_fg = "↩ 恢复队列", ACCENT_AMBER, "#090d16"
+
         self.debug_dock.config(highlightbackground=border)
         if hasattr(self, "lbl_debug_badge"):
             self.lbl_debug_badge.config(text=badge_txt, fg=badge_fg)
+        if hasattr(self, "lbl_debug_guide"):
+            if guide_txt:
+                self.lbl_debug_guide.config(text=guide_txt, bg=guide_bg, fg=guide_fg)
+                if not self.lbl_debug_guide.winfo_ismapped():
+                    self.lbl_debug_guide.pack(fill="x", pady=(0, 6), before=self.dbg_btns)
+            else:
+                if self.lbl_debug_guide.winfo_ismapped():
+                    self.lbl_debug_guide.pack_forget()
         if hasattr(self, "btn_debug_pack"):
-            self.btn_debug_pack.config(bg=dbg_bg, fg=dbg_fg, activebackground=dbg_bg, activeforeground=dbg_fg)
+            self.btn_debug_pack.config(text=dbg_txt, bg=dbg_bg, fg=dbg_fg, activebackground=dbg_bg, activeforeground=dbg_fg)
+        if hasattr(self, "btn_restore_failed"):
+            self.btn_restore_failed.config(text=rst_txt, bg=rst_bg, fg=rst_fg, activebackground=rst_bg, activeforeground=rst_fg)
 
     def on_reset_tokens(self) -> None:
         if self.side_branch_mode:
             self.side_branch_mode = False
+            self.side_branch_patched = False
+            self.side_branch_green = False
             self._update_token_meter()
             self._set_status("已退出支线模式", ACCENT_CYAN)
             return
@@ -1379,8 +1445,11 @@ class BlackboardGUI:
             messagebox.showinfo("无需排障", note)
             return
         self.side_branch_mode = True
+        self.side_branch_patched = False
+        self.side_branch_green = False
         self._update_token_meter()
-        self._copy_to_clipboard(pack, "🩹 已复制排障包（支线模式）")
+        self._update_debug_dock_visuals()
+        self._copy_to_clipboard(pack, "🩹 已复制排障包（步骤 ①/3 完成，请贴给新窗口）")
 
     def on_paste_bundle(self) -> None:
         if self.is_running:
@@ -1498,7 +1567,11 @@ class BlackboardGUI:
             if self.side_branch_mode:
                 runner.capture_sidebranch_baselines(parsed, self.sidebranch_baselines)
             written, updated_inbox = runner.apply_parsed_bundle(parsed)
+            if self.side_branch_mode and written:
+                self.side_branch_patched = True
+                self.side_branch_green = False
             self.refresh_all()
+            self._update_debug_dock_visuals()
             msg_parts = []
             if patches:
                 msg_parts.append(f"补丁{len(patches)}")
@@ -1527,7 +1600,11 @@ class BlackboardGUI:
         if self.side_branch_mode:
             runner.capture_sidebranch_baselines(parsed, self.sidebranch_baselines)
         written, updated_inbox = runner.apply_parsed_bundle(parsed)
+        if self.side_branch_mode and written:
+            self.side_branch_patched = True
+            self.side_branch_green = False
         self.refresh_all()
+        self._update_debug_dock_visuals()
         msg_parts = []
         if written:
             msg_parts.append(f"写{len(written)}文件")
@@ -1659,6 +1736,10 @@ class BlackboardGUI:
 
         overall = res["overall"]
         elapsed = res["elapsed_s"]
+        if self.side_branch_mode:
+            self.side_branch_green = (overall == "SUCCESS")
+        else:
+            self.side_branch_green = False
         color = ACCENT_GREEN if overall == "SUCCESS" else (ACCENT_AMBER if overall == "STOPPED" else ACCENT_RED)
         self._update_debug_dock_visuals()
         self._set_status(f"{overall} ({elapsed:.2f}s)", color)
@@ -1757,7 +1838,8 @@ class BlackboardGUI:
         if restored:
             self.refresh_all()
             self.notebook.select(0)
-            self._set_status(f"已恢复 {restored} 阶段", ACCENT_AMBER)
+            self._update_debug_dock_visuals()
+            self._set_status(f"已恢复 {restored} 阶段（请点「② ▶ 执行」续跑）", ACCENT_AMBER)
         else:
             messagebox.showinfo("无备份队列", "当前工作区没有可恢复的失败队列备份。")
 

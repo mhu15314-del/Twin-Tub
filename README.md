@@ -1,4 +1,4 @@
-# Twin-Tub 双缸半自动洗衣机 (v3.6)
+# Twin-Tub 双缸半自动洗衣机 (v3.7)
 
 > 给网页 AI 用的半自动洗衣机。原名 Free-Board / Local Blackboard，程序内部（窗口标题、快捷方式、`_board/` 目录、`BB_*` 协议标记）沿用旧名，不影响使用。
 
@@ -85,7 +85,7 @@ Twin-Tub（双缸）就是一台老式**双缸半自动洗衣机（twin-tub wash
 - **零依赖原生应用体验**：100% Python 标准库（`tkinter`），无需 `pip install`、无需 Node/Electron 或 50MB 打包体积。
   - **Windows**：`pythonw.exe` + 专属图标（`blackboard.ico`）+ `AppUserModelID` + `CREATE_NO_WINDOW` 全程无黑框、可固定到任务栏、关窗自动终止所有子进程树。
   - **Linux**：自动匹配已安装的中文字体与等宽字体（`Noto Sans CJK SC` / `JetBrains Mono` 等）、自动读取 `Xft.dpi` / `GDK_SCALE` 适配 HiDPI、支持 `wl-copy`/`wl-paste` 与 `xclip`/`xsel` 剪贴板防丢、内置 `blackboard.png` 与 `StartupWMClass=TwinTub` Dock 图标聚合，以及一键 `.desktop` 安装器。
-- **单栏置顶悬浮窗（v3.6）**：专为贴在浏览器侧边设计，支持一键置顶（`📌 置顶`）、一键半透（`💧 半透`）、Windows 11 原生暗色标题栏与自定义 9px 深色窄滚动条。
+- **单栏置顶悬浮窗（v3.7）**：专为贴在浏览器侧边设计，支持一键置顶（`📌 置顶`）、一键半透（`💧 半透`）、Windows 11 原生暗色标题栏与自定义 9px 深色窄滚动条。
 - **双模式极简主循环**：
   - **网页端复制粘贴模式（32K 短上下文省流）**：一键复制开局 Prompt → 模型用单个四反引号（`` ````text ``）打包 `<<<BB_FILE>>>`、`<<<BB_PATCH>>>` 与 `<<<BB_INBOX>>>` → 点 **「① 📥 解包」→「② ▶ 执行」→「③ 📄 摘要」** 贴回网页聊天框。
   - **本地直连模式**：AI 直接写入脚本与 `_board/inbox.json`，跑完点 **「📋 短反馈」** 复制一句话通知 AI 读盘即可。
@@ -155,9 +155,10 @@ Twin-Tub/
 ├── LICENSE                        # MIT + NO CLAUDE License (MITNC-1.0)
 ├── PROMPT_FOR_AI.md               # 通用网页大模型开局协议
 ├── README.md                      # 项目文档
+├── ROADMAP_EXTENSIONS.md          # 未来拓展设计（Agent 插件化 & 语音副驾）
 ├── assets/                        # README 展示截图与演示 GIF
 ├── scripts/
-│   ├── gui.py                     # 单栏悬浮控制台 v3.6（纯 stdlib tkinter）
+│   ├── gui.py                     # 单栏悬浮控制台 v3.7（纯 stdlib tkinter，含三步支线排障亮灯引导）
 │   ├── runner.py                  # 多阶段执行引擎 v2.9 & 剪贴板解包器
 │   ├── blackboard.ico             # Windows 多尺寸应用图标
 │   ├── blackboard.png             # Linux / macOS 窗口与 Dock 图标
