@@ -1,4 +1,6 @@
-# Free-Board (Local Blackboard v3.5)
+# Twin-Tub 双缸 (v3.5)
+
+> 给网页 AI 用的半自动洗衣机。原名 Free-Board / Local Blackboard，程序内部（窗口标题、快捷方式、`_board/` 目录、`BB_*` 协议标记）沿用旧名，不影响使用。
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![Python 3.10+ Stdlib Only](https://img.shields.io/badge/Python-3.10%2B%20Stdlib%20Only-38bdf8.svg)](https://www.python.org/)
@@ -7,13 +9,13 @@
 **The "Twin-Tub" Local Agent for Web LLMs — Zero-Dependency Floating Sidebar & Multi-Stage Local Executor**  
 面向网页大模型与云端 AI 助手的**零依赖单栏悬浮本地执行台**——不碰反代、不爬网页、无需 API Key、100% 人工审批触发。专为**用 32K 等免费/短上下文网页大模型低成本驱动本地多阶段 Python 与 FFmpeg 流水线**而设计。
 
-![Free-Board floating beside web AI chat](assets/hero_sidekick.jpg)
+![Twin-Tub floating beside web AI chat](assets/hero_sidekick.jpg)
 
 ## 实录演示：两轮对话跑通 2D → 3D 流水线
 
-![Free-Board demo: two loops from 2D to 3D Ulam spiral video](assets/demo.gif)
+![Twin-Tub demo: two loops from 2D to 3D Ulam spiral video](assets/demo.gif)
 
-> 免费网页版 **Gemini Helium** + Free-Board 全程实录（变速剪辑，约 42 秒）：
+> 免费网页版 **Gemini Helium** + Twin-Tub 全程实录（变速剪辑，约 42 秒）：
 > 1. **第一轮**：描述需求 → 复制 AI 回复 → 「📥 解包」→「▶ 执行」（3.6 秒跑完环境检测 + 2D 乌拉姆螺旋图与 10 秒视频）→「📄 摘要」贴回聊天框 → 打开 `out/` 查看成品。
 > 2. **第二轮**：一句话追加“做个 3D 的视频” → 同样三步（15 秒渲染 240 帧 3D 环绕视频）→ 摘要回传，2D 与 3D 成品齐全。
 >
@@ -23,10 +25,10 @@
 
 全自动 Agent（Claude Code、Cline、Aider 直连模式）像滚筒洗衣机：放进去就不用管，但要插“API 电源”——按 Token 计费，额度用完就停。
 
-Free-Board 更像老式**双缸半自动洗衣机（twin-tub washer）**：
+Twin-Tub（双缸）就是一台老式**双缸半自动洗衣机（twin-tub washer）**：
 
 - **洗衣缸 = 网页 AI**：思考、写代码、规划流水线，用你已有的免费网页额度。
-- **甩干缸 = 本地 Free-Board**：解包、执行、计时、出摘要，用你自己的电脑算力。
+- **甩干缸 = 本地 Twin-Tub**：解包、执行、计时、出摘要，用你自己的电脑算力。
 - **中间那一下“把衣服挪过去”= 你的点击**：复制 → 解包 → 执行 → 贴回摘要，每一轮都由你亲手确认。
 
 这多出来的一下点击不是缺陷，而是刻意设计：它让一个**只有网页聊天框的模型**，安全、合规地变成能驱动本地多阶段任务的半自动 Agent。
@@ -39,15 +41,15 @@ Free-Board 更像老式**双缸半自动洗衣机（twin-tub washer）**：
 
 ### 解决的两个核心问题
 
-1. **反代违反用户协议**：把网页版 AI 逆向成 API（各类 chat2api / 网页反代项目）通常违反服务条款，有封号风险，接口也随网页改版频繁失效。Free-Board **不登录、不抓包、不模拟请求**，你和 AI 之间只隔着一个系统剪贴板，和你手动复制粘贴完全一样。
-2. **试错执行把上下文挤爆**：让网页 AI 写本地脚本，最大的成本是“报错 → 贴日志 → 改 → 再报错”的来回，几轮下来 32K 上下文就满了。Free-Board 用三招压缩：
+1. **反代违反用户协议**：把网页版 AI 逆向成 API（各类 chat2api / 网页反代项目）通常违反服务条款，有封号风险，接口也随网页改版频繁失效。Twin-Tub **不登录、不抓包、不模拟请求**，你和 AI 之间只隔着一个系统剪贴板，和你手动复制粘贴完全一样。
+2. **试错执行把上下文挤爆**：让网页 AI 写本地脚本，最大的成本是“报错 → 贴日志 → 改 → 再报错”的来回，几轮下来 32K 上下文就满了。Twin-Tub 用三招压缩：
    - **结构化摘要**：只回传状态、耗时、产物和尾部日志，不贴整段输出；内容指纹去重，重复复制不重复计数。
    - **支线排障**：报错时把最小排障包丢到新对话里修，修好后只把**净改动 Diff** 带回主线，中间试错不占主线上下文。
    - **实时计量**：顶栏 `~x.xk/32k` 随时提醒还剩多少空间。
 
 ### 与同类方案对比
 
-| | **Free-Board** | 网页反代 / chat2api 类 | MCP SuperAssistant 类浏览器扩展 | Aider 复制粘贴模式 | 全自动 Agent（Claude Code / Cline 等） |
+| | **Twin-Tub** | 网页反代 / chat2api 类 | MCP SuperAssistant 类浏览器扩展 | Aider 复制粘贴模式 | 全自动 Agent（Claude Code / Cline 等） |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 使用的模型 | 任意网页 AI | 特定网站 | 适配过的网站 | 任意网页 AI | API 模型 |
 | 需要 API Key / 付费 | ❌ | ❌ | ❌ | ❌ | ✅ |
@@ -59,7 +61,7 @@ Free-Board 更像老式**双缸半自动洗衣机（twin-tub washer）**：
 | 上下文节省设计 | 摘要去重 + 支线排障 + 计量 | — | 无专门设计 | Repo map | 自动压缩 |
 | 人工确认 | 每轮都要（刻意设计） | — | 可选自动执行 | 每轮都要 | 可选 |
 
-**一句话总结**：想让网页 AI 帮你**改代码**，选 Aider 复制粘贴模式；想让网页 AI **调用现成工具**，选 MCP SuperAssistant；想让网页 AI **写一条本地流水线并反复跑通、出成品**（数据处理、批量图片、FFmpeg 视频），又不想装任何东西、不想碰 API 和反代，就用 Free-Board。
+**一句话总结**：想让网页 AI 帮你**改代码**，选 Aider 复制粘贴模式；想让网页 AI **调用现成工具**，选 MCP SuperAssistant；想让网页 AI **写一条本地流水线并反复跑通、出成品**（数据处理、批量图片、FFmpeg 视频），又不想装任何东西、不想碰 API 和反代，就用 Twin-Tub。
 
 ## 界面一览
 
@@ -81,13 +83,13 @@ Free-Board 更像老式**双缸半自动洗衣机（twin-tub washer）**：
 ## 快速上手（30 秒）
 
 ```bash
-git clone https://github.com/mhu15314-del/Free-Board.git
-cd Free-Board
+git clone https://github.com/mhu15314-del/Twin-Tub.git
+cd Twin-Tub
 ```
 
 ### Windows 10 / 11（推荐，一等公民体验）
 - **一键安装桌面 & 开始菜单快捷方式（无黑框 + 专属图标）**：  
-  双击运行 `scripts/install_shortcut.bat`，然后从桌面启动 **Local Blackboard**，在任务栏图标上右键选择 **「固定到任务栏」** 即可像原生 exe 一样使用。
+  双击运行 `scripts/install_shortcut.bat`，然后从桌面启动 **Local Blackboard**（快捷方式沿用旧名），在任务栏图标上右键选择 **「固定到任务栏」** 即可像原生 exe 一样使用。
 - **免安装直接启动**：双击根目录的 `board_gui.bat`（支持将任意项目文件夹拖拽到 `board_gui.bat` 上直接打开）。
 
 ### macOS / Linux（基础支持）
@@ -114,7 +116,7 @@ python -m unittest discover -s tests -p "test_*.py" -v
 ## 目录结构
 
 ```text
-Free-Board/
+Twin-Tub/
 ├── board_gui.bat              # Windows 无黑框一键启动器
 ├── LICENSE                    # MIT + NO CLAUDE License (MITNC-1.0)
 ├── PROMPT_FOR_AI.md           # 通用网页大模型开局协议
