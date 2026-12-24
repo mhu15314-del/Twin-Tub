@@ -7,7 +7,7 @@
 [![Platform: Windows 10/11 First](https://img.shields.io/badge/Windows%2010%2F11-First-10b981.svg)](#快速上手30-秒)
 
 **The "Twin-Tub" Local Agent for Web LLMs — Zero-Dependency Floating Sidebar & Multi-Stage Local Executor**  
-面向网页大模型与云端 AI 助手的**零依赖单栏悬浮本地执行台**——不碰反代、不爬网页、无需 API Key、100% 人工审批触发。专为**用 32K 等免费/短上下文网页大模型低成本驱动本地多阶段 Python 与 FFmpeg 流水线**而设计。
+免费版还在冒险用反代,结果跑两步就**爆上下文**吗?面向网页大模型与云端 AI 助手的**零依赖单栏悬浮本地执行台**——不碰反代、不爬网页、无需 API Key、100% 人工审批触发。专为**用 32K 等免费/短上下文网页大模型低成本驱动本地多阶段 Python 流水线**而设计。
 
 ![Twin-Tub floating beside web AI chat](assets/hero_sidekick.jpg)
 
