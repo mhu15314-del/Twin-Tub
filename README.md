@@ -1,13 +1,13 @@
-# Twin-Tub 双缸半自动洗衣机 (v3.5)
+# Twin-Tub 双缸半自动洗衣机 (v3.6)
 
 > 给网页 AI 用的半自动洗衣机。原名 Free-Board / Local Blackboard，程序内部（窗口标题、快捷方式、`_board/` 目录、`BB_*` 协议标记）沿用旧名，不影响使用。
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![Python 3.10+ Stdlib Only](https://img.shields.io/badge/Python-3.10%2B%20Stdlib%20Only-38bdf8.svg)](https://www.python.org/)
-[![Platform: Windows 10/11 First](https://img.shields.io/badge/Windows%2010%2F11-First-10b981.svg)](#快速上手30-秒)
+[![Platform: Windows & Linux](https://img.shields.io/badge/Platform-Windows%20%26%20Linux-10b981.svg)](#快速上手30-秒)
 
 **The "Twin-Tub" Local Agent for Web LLMs — Zero-Dependency Floating Sidebar & Multi-Stage Local Executor**  
-还在冒险用反代,结果跑两步就**爆上下文**吗?面向网页大模型与云端 AI 助手的**零依赖单栏悬浮本地执行台**——让免费AI人人可得,不碰反代、不爬网页、无需 API Key、100% 人工审批触发。专为**用 32K 等免费/短上下文网页大模型低成本驱动本地多阶段 Python 流水线**而设计。
+还在冒险用反代，结果跑两步就**爆上下文**吗？面向网页大模型与云端 AI 助手的**零依赖单栏悬浮本地执行台**——让免费 AI 人人可得，不碰反代、不爬网页、无需 API Key、100% 人工审批触发。专为**用 32K 等免费/短上下文网页大模型低成本驱动本地多阶段 Python 流水线**而设计。
 
 ![Twin-Tub floating beside web AI chat](assets/hero_sidekick.jpg)
 
@@ -30,10 +30,9 @@ Twin-Tub（双缸）就是一台老式**双缸半自动洗衣机（twin-tub wash
 - **洗衣缸 = 网页 AI**：思考、写代码、规划流水线，用你已有的免费网页额度。
 - **甩干缸 = 本地 Twin-Tub**：解包、执行、计时、出摘要，用你自己的电脑算力。
 - **中间那一下“把衣服挪过去”= 你的点击**：复制 → 解包 → 执行 → 贴回摘要，每一轮都由你亲手确认。
+- **支线排障模式**：报错后把极简排障包复制给其他网页 AI 窗口解决，修通后自动附带完整净改动 Diff 回主线，避免主线卡住空烧 Token 和上下文。
 
 这多出来的一下点击不是缺陷，而是刻意设计：它让一个**只有网页聊天框的模型**，安全、合规地变成能驱动本地多阶段任务的半自动 Agent。
-- **排除故障支线模式”= 报错后把系统提示词复制给其他网页AI解决,完整记录changelog**：解决被卡住而空烧token和上下文的尴尬局面. 。
-
 
 ### 推荐搭配：强力的免费网页模型
 
@@ -83,14 +82,16 @@ Twin-Tub（双缸）就是一台老式**双缸半自动洗衣机（twin-tub wash
 
 ## 核心特性
 
-- **零依赖原生应用体验（无黑框）**：100% Python 标准库（`tkinter`），无需 `pip install`、无需 Node/Electron 或 50MB 打包体积。通过 `pythonw.exe` + 专属图标（`blackboard.ico`）+ Windows `AppUserModelID` + `CREATE_NO_WINDOW` 实现全程无黑框运行、可固定到任务栏、关窗自动终止所有子进程树。
-- **单栏置顶悬浮窗（v3.4）**：专为贴在浏览器侧边设计，支持一键置顶（`📌 置顶`）、一键半透（`💧 半透`）、Windows 11 原生暗色标题栏与系统级 HiDPI 清晰字体渲染，自定义 9px 深色窄滚动条。
+- **零依赖原生应用体验**：100% Python 标准库（`tkinter`），无需 `pip install`、无需 Node/Electron 或 50MB 打包体积。
+  - **Windows**：`pythonw.exe` + 专属图标（`blackboard.ico`）+ `AppUserModelID` + `CREATE_NO_WINDOW` 全程无黑框、可固定到任务栏、关窗自动终止所有子进程树。
+  - **Linux**：自动匹配已安装的中文字体与等宽字体（`Noto Sans CJK SC` / `JetBrains Mono` 等）、自动读取 `Xft.dpi` / `GDK_SCALE` 适配 HiDPI、支持 `wl-copy`/`wl-paste` 与 `xclip`/`xsel` 剪贴板防丢、内置 `blackboard.png` 与 `StartupWMClass=TwinTub` Dock 图标聚合，以及一键 `.desktop` 安装器。
+- **单栏置顶悬浮窗（v3.6）**：专为贴在浏览器侧边设计，支持一键置顶（`📌 置顶`）、一键半透（`💧 半透`）、Windows 11 原生暗色标题栏与自定义 9px 深色窄滚动条。
 - **双模式极简主循环**：
   - **网页端复制粘贴模式（32K 短上下文省流）**：一键复制开局 Prompt → 模型用单个四反引号（`` ````text ``）打包 `<<<BB_FILE>>>`、`<<<BB_PATCH>>>` 与 `<<<BB_INBOX>>>` → 点 **「① 📥 解包」→「② ▶ 执行」→「③ 📄 摘要」** 贴回网页聊天框。
   - **本地直连模式**：AI 直接写入脚本与 `_board/inbox.json`，跑完点 **「📋 短反馈」** 复制一句话通知 AI 读盘即可。
 - **智能 Token 计量与去重**：顶栏实时显示 `~x.xk/32k` 主线上下文估算；内置 SHA-1 内容指纹去重，重复点击复制同一份摘要不会重复累加；点击「📁 初始化」自动清理临时摘要/队列/计数，且完整保留 `in/`、`work/`、`out/` 与历史日志。
 - **支线排障闭环（Side-Branch Debug Mode）**：任务报错时点击 **「🩹 排障包」**，暂停主线 Token 计数并打包极简排障上下文（错误摘要 + 尾部日志 + 带 `>>>` 锚点的出错源码）扔给新窗口修 Bug；修通跑绿后回归主线自动附带折叠后的净改动 Diff（`Side-Branch Net Diff`），将中间试错彻底抹平。
-- **多阶段串并行 + 多媒体预览**：支持阶段间串行、阶段内限流并行、`fail_fast` 断点续跑、超时强杀、零脚本只读探针（`list_tree` / `read_files` / `media_probe`）、图像尺寸识别、FFmpeg 2×2 视频联系表预览，以及一键 **「打开文件夹」** 直达 `out/` 查看视频等非预览产物。
+- **多阶段串并行 + 多媒体预览**：支持阶段间串行、阶段内限流并行、`fail_fast` 断点续跑、超时强杀进程树、零脚本只读探针（`list_tree` / `read_files` / `media_probe`）、图像尺寸识别、FFmpeg 2×2 视频联系表预览，以及一键 **「打开文件夹」** 直达 `out/` 查看视频等非预览产物。
 
 ## 快速上手（30 秒）
 
@@ -99,20 +100,37 @@ git clone https://github.com/mhu15314-del/Twin-Tub.git
 cd Twin-Tub
 ```
 
-### Windows 10 / 11（推荐，一等公民体验）
+### Windows 10 / 11
 - **一键安装桌面 & 开始菜单快捷方式（无黑框 + 专属图标）**：  
   双击运行 `scripts/install_shortcut.bat`，然后从桌面启动 **Local Blackboard**（快捷方式沿用旧名），在任务栏图标上右键选择 **「固定到任务栏」** 即可像原生 exe 一样使用。
 - **免安装直接启动**：双击根目录的 `board_gui.bat`（支持将任意项目文件夹拖拽到 `board_gui.bat` 上直接打开）。
 
-### macOS / Linux（基础支持）
-> 注：暗色标题栏、HiDPI 缩放钩子与快捷方式安装器为 Windows 专属特性；macOS / Linux 支持核心多阶段执行与基础 Tk 界面。
+### Linux（原生桌面支持）
+- **前置检查**：大多数发行版自带 Python 3，如未安装 Tk 图形库，先执行对应命令：
+  ```bash
+  # Ubuntu / Debian（可选安装 wl-clipboard 或 xclip 增强 Wayland/X11 剪贴板持久性）
+  sudo apt install python3-tk
+  # Fedora / RHEL
+  sudo dnf install python3-tkinter
+  # Arch / Manjaro
+  sudo pacman -S tk
+  ```
+- **一键安装应用菜单 & 桌面快捷方式（含专属图标与 Dock 聚合）**：
+  ```bash
+  bash scripts/install_linux_desktop.sh
+  ```
+- **直接启动（后台脱离终端，支持传参打开指定项目）**：
+  ```bash
+  ./board_gui.sh /path/to/your/project
 
+  # 纯终端 CLI 模式
+  python3 scripts/runner.py --root /path/to/your/project
+  ```
+
+### macOS
 ```bash
-# 图形界面
+# 图形界面（或 ./board_gui.sh /path/to/your/project）
 python3 scripts/gui.py --root /path/to/your/project
-
-# 纯终端 CLI 模式
-python3 scripts/runner.py --root /path/to/your/project
 ```
 
 ### 运行回归测试
@@ -129,21 +147,27 @@ python -m unittest discover -s tests -p "test_*.py" -v
 
 ```text
 Twin-Tub/
-├── board_gui.bat              # Windows 无黑框一键启动器
-├── LICENSE                    # MIT + NO CLAUDE License (MITNC-1.0)
-├── PROMPT_FOR_AI.md           # 通用网页大模型开局协议
-├── README.md                  # 项目文档
-├── assets/                    # README 展示截图与演示 GIF
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # Ubuntu & Windows 自动回归测试 CI
+├── board_gui.bat                  # Windows 无黑框一键启动器
+├── board_gui.sh                   # Linux / macOS 后台无终端启动器
+├── LICENSE                        # MIT + NO CLAUDE License (MITNC-1.0)
+├── PROMPT_FOR_AI.md               # 通用网页大模型开局协议
+├── README.md                      # 项目文档
+├── assets/                        # README 展示截图与演示 GIF
 ├── scripts/
-│   ├── gui.py                 # 单栏悬浮控制台 v3.5（纯 stdlib tkinter）
-│   ├── runner.py              # 多阶段执行引擎 v2.8 & 剪贴板解包器
-│   ├── blackboard.ico         # Windows 多尺寸应用图标
-│   ├── board_gui.bat          # 无黑框启动脚本
-│   └── install_shortcut.bat   # 一键创建桌面/开始菜单快捷方式
+│   ├── gui.py                     # 单栏悬浮控制台 v3.6（纯 stdlib tkinter）
+│   ├── runner.py                  # 多阶段执行引擎 v2.9 & 剪贴板解包器
+│   ├── blackboard.ico             # Windows 多尺寸应用图标
+│   ├── blackboard.png             # Linux / macOS 窗口与 Dock 图标
+│   ├── board_gui.bat              # Windows 无黑框启动脚本
+│   ├── install_shortcut.bat       # Windows 桌面/开始菜单快捷方式安装器
+│   └── install_linux_desktop.sh   # Linux XDG 应用菜单/桌面快捷方式安装器
 ├── tests/
-│   └── test_runner.py         # 零依赖核心回归测试套件
+│   └── test_runner.py             # 零依赖核心回归测试套件（8 项）
 └── examples/
-    └── demo_pipeline/         # 零依赖 4 阶段演示流水线
+    └── demo_pipeline/             # 零依赖 4 阶段演示流水线
 ```
 
 ## 许可证

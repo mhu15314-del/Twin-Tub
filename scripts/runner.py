@@ -1,5 +1,5 @@
 """
-Local Blackboard Runner v2.7 (scripts/runner.py)
+Local Blackboard Runner v2.9 (scripts/runner.py)
 Centralized zero-pollution execution engine for Web/Cloud LLMs.
 
 New in v2.3:
@@ -148,11 +148,19 @@ def set_root_dir(root: str | Path) -> Path:
     return ROOT_DIR
 
 
+def default_python_executable() -> str:
+    """Returns a sensible default Python command for the current OS."""
+    if os.name == "nt":
+        return "python"
+    return "python3" if shutil.which("python3") else "python"
+
+
 def load_local_prefs() -> dict[str, Any]:
+    default_py = default_python_executable()
     default: dict[str, Any] = {
         "last_root": "",
-        "python_presets": ["python"],
-        "selected_python": "python",
+        "python_presets": [default_py],
+        "selected_python": default_py,
         "silent_unpack": True,
         "always_on_top": False,
         "compact_summary_32k": True,
@@ -1629,12 +1637,12 @@ def _exec_single_task(
     task_id = str(task.get("id") or f"task_{int(time.time())}")
     title = str(task.get("title") or task_id)
     task_type = str(task.get("type") or "cmd").lower()
-    cwd = resolve_task_cwd(task)
+    cwd = resolve_task_cwd(task, ctx=ctx)
     is_bg = bool(task.get("background", False))
     needs_confirm = bool(task.get("confirm", False))
     timeout_sec = task.get("timeout_sec")
 
-    py_exe = str(task.get("python") or default_python or "python").strip()
+    py_exe = str(task.get("python") or default_python or default_python_executable()).strip()
     py_quoted = f'"{py_exe}"' if (" " in py_exe and not py_exe.startswith('"')) else py_exe
     raw_command = str(task.get("command") or "").strip()
     command = raw_command.replace("{python}", py_quoted)
@@ -1811,6 +1819,11 @@ def _exec_single_task(
     finally:
         if timer is not None:
             timer.cancel()
+        if proc is not None and proc.stdout is not None:
+            try:
+                proc.stdout.close()
+            except Exception:
+                pass
         if proc is not None and proc_holder is not None:
             with io_lock:
                 procs = proc_holder.get("procs", [])
@@ -1839,18 +1852,22 @@ def _exec_single_task(
     }
 
 
-def collect_extra_watch_dirs(stages: list[dict[str, Any]]) -> list[Path]:
+def collect_extra_watch_dirs(
+    stages: list[dict[str, Any]],
+    ctx: Optional[WorkspaceContext] = None,
+) -> list[Path]:
+    wctx = get_context(ctx)
     dirs: list[Path] = []
     for st in stages:
         for t in st.get("tasks", []):
             if str(t.get("type", "cmd")).lower() == "inspect":
                 continue
-            cwd = resolve_task_cwd(t)
-            if is_external_path(cwd) and t.get("watch_cwd", True):
+            cwd = resolve_task_cwd(t, ctx=wctx)
+            if wctx.is_external_path(cwd) and t.get("watch_cwd", True):
                 dirs.append(cwd)
             for wd in t.get("watch_dirs", []) or []:
                 p = Path(wd)
-                dirs.append(p.resolve() if p.is_absolute() else (ROOT_DIR / p).resolve())
+                dirs.append(p.resolve() if p.is_absolute() else (wctx.root_dir / p).resolve())
     return dirs
 
 
@@ -2048,7 +2065,7 @@ def run_pipeline(
 
 
 def cli_main() -> None:
-    parser = argparse.ArgumentParser(description="Local Blackboard CLI Runner v2.6")
+    parser = argparse.ArgumentParser(description="Local Blackboard CLI Runner v2.9")
     parser.add_argument("--root", type=str, default=None, help="Target workspace root directory")
     parser.add_argument("--python", type=str, default="python", help="Python executable for {python}")
     args = parser.parse_args()

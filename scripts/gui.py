@@ -1,13 +1,12 @@
 """
-Local Blackboard GUI v3.5 (scripts/gui.py)
+Local Blackboard GUI v3.6 (scripts/gui.py)
 Obsidian Glass Single-Column Floating HUD for Web/Cloud LLMs (100% Python stdlib).
 
-New in v3.5:
-- Native Windows HiDPI awareness (SetProcessDpiAwareness before Tk init) + crisp Microsoft YaHei UI fonts (zero fuzziness)
-- Merged top status line into Row 1 (removed duplicate Blackboard title & bottom status bar to save vertical space)
-- Sleek 9px dark Obsidian ttk.Scrollbar across all panels (no white native scrollbars)
-- Pinned bottom Debug & Recovery dock (always visible even on compact window heights)
-- Clearer "📋 短反馈" label for Mode B direct-connect AI feedback
+New in v3.6:
+- First-class Linux desktop UX: dynamic CJK/monospace font detection, X11/Wayland HiDPI scaling (Xft.dpi / GDK_SCALE)
+- Wayland/X11 resilient clipboard sync (wl-copy/wl-paste, xclip, xsel fallback alongside Tk clipboard)
+- Cross-platform window icon (blackboard.png via iconphoto on Linux/macOS, blackboard.ico on Windows) + StartupWMClass=TwinTub
+- Detached xdg-open / gio open helper and friendly missing python3-tk diagnostics on Linux
 """
 
 from __future__ import annotations
@@ -18,13 +17,25 @@ import hashlib
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
-import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
 from typing import Any, Optional
+
+try:
+    import tkinter as tk
+    from tkinter import filedialog, font as tkfont, messagebox, ttk
+except ImportError:
+    sys.stderr.write(
+        "[Twin-Tub] 未检测到 Python tkinter 图形库。\n"
+        "Linux 请安装对应系统包后重试：\n"
+        "  Ubuntu/Debian: sudo apt install python3-tk\n"
+        "  Fedora/RHEL:   sudo dnf install python3-tkinter\n"
+        "  Arch/Manjaro:  sudo pacman -S tk\n"
+    )
+    raise SystemExit(1)
 
 # Ensure sibling runner.py can be imported regardless of cwd
 _THIS_DIR = Path(__file__).resolve().parent
@@ -33,11 +44,11 @@ if str(_THIS_DIR) not in sys.path:
 
 import runner  # noqa: E402
 
-APP_VERSION = "v3.5"
+APP_VERSION = "v3.6"
 
-# Platform-tuned crisp UI & monospace fonts
-UI_FONT = "Microsoft YaHei UI" if os.name == "nt" else "Segoe UI"
-MONO_FONT = "Consolas" if os.name == "nt" else "Menlo"
+# Platform-tuned crisp UI & monospace fonts (refined dynamically after Tk init on Linux/macOS)
+UI_FONT = "Microsoft YaHei UI" if os.name == "nt" else ("PingFang SC" if sys.platform == "darwin" else "Sans")
+MONO_FONT = "Consolas" if os.name == "nt" else ("Menlo" if sys.platform == "darwin" else "DejaVu Sans Mono")
 
 # Obsidian Glass Palette (restrained, high-contrast, low visual fatigue)
 BG_MAIN = "#090d16"
@@ -83,6 +94,134 @@ def enable_win_hidpi() -> None:
             pass
 
 
+def resolve_platform_fonts(root: tk.Tk) -> tuple[str, str]:
+    """Selects the sharpest installed CJK-capable UI and monospace fonts on Linux/macOS."""
+    global UI_FONT, MONO_FONT
+    if os.name == "nt":
+        return UI_FONT, MONO_FONT
+    try:
+        available = set(tkfont.families(root))
+    except Exception:
+        return UI_FONT, MONO_FONT
+
+    if sys.platform == "darwin":
+        ui_candidates = ("PingFang SC", "Hiragino Sans GB", "SF Pro Text", "Helvetica Neue", "Arial")
+        mono_candidates = ("Menlo", "SF Mono", "Monaco", "Courier New")
+    else:
+        ui_candidates = (
+            "Noto Sans CJK SC",
+            "Noto Sans CJK",
+            "Source Han Sans SC",
+            "WenQuanYi Micro Hei",
+            "Ubuntu",
+            "Cantarell",
+            "Noto Sans",
+            "DejaVu Sans",
+            "Liberation Sans",
+        )
+        mono_candidates = (
+            "JetBrains Mono",
+            "Noto Sans Mono CJK SC",
+            "Fira Code",
+            "Ubuntu Mono",
+            "DejaVu Sans Mono",
+            "Liberation Mono",
+            "monospace",
+        )
+
+    for cand in ui_candidates:
+        if cand in available:
+            UI_FONT = cand
+            break
+    for cand in mono_candidates:
+        if cand in available:
+            MONO_FONT = cand
+            break
+    return UI_FONT, MONO_FONT
+
+
+def apply_linux_hidpi(root: tk.Tk) -> None:
+    """Applies clean Tk DPI scaling on Linux HiDPI displays (Xft.dpi / GDK_SCALE / QT_SCALE_FACTOR)."""
+    if not sys.platform.startswith("linux"):
+        return
+    dpi: Optional[float] = None
+    for env_key in ("GDK_SCALE", "QT_SCALE_FACTOR"):
+        raw = os.environ.get(env_key, "").strip()
+        if raw:
+            try:
+                scale = float(raw)
+                if 1.05 <= scale <= 4.0:
+                    dpi = 96.0 * scale
+                    break
+            except ValueError:
+                pass
+    if dpi is None and shutil.which("xrdb"):
+        try:
+            out = subprocess.check_output(
+                ["xrdb", "-query"], text=True, stderr=subprocess.DEVNULL, timeout=1.0
+            )
+            m = re.search(r"Xft\.dpi:\s*([0-9]+(?:\.[0-9]+)?)", out)
+            if m:
+                val = float(m.group(1))
+                if 105.0 <= val <= 384.0:
+                    dpi = val
+        except Exception:
+            pass
+    if dpi is not None:
+        try:
+            root.tk.call("tk", "scaling", dpi / 72.0)
+        except Exception:
+            pass
+
+
+def _linux_clipboard_write(text: str) -> None:
+    """Best-effort Linux clipboard persistence via wl-copy / xclip / xsel."""
+    if not sys.platform.startswith("linux"):
+        return
+    cmds: list[list[str]] = []
+    if os.environ.get("WAYLAND_DISPLAY") and shutil.which("wl-copy"):
+        cmds.append(["wl-copy"])
+    if shutil.which("xclip"):
+        cmds.append(["xclip", "-selection", "clipboard"])
+    elif shutil.which("xsel"):
+        cmds.append(["xsel", "--clipboard", "--input"])
+    for cmd in cmds:
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            if proc.stdin is not None:
+                proc.stdin.write(text.encode("utf-8"))
+                proc.stdin.close()
+            return
+        except Exception:
+            continue
+
+
+def _linux_clipboard_read() -> Optional[str]:
+    """Best-effort Linux clipboard fallback via wl-paste / xclip / xsel."""
+    if not sys.platform.startswith("linux"):
+        return None
+    cmds: list[list[str]] = []
+    if os.environ.get("WAYLAND_DISPLAY") and shutil.which("wl-paste"):
+        cmds.append(["wl-paste", "--no-newline"])
+    if shutil.which("xclip"):
+        cmds.append(["xclip", "-o", "-selection", "clipboard"])
+    elif shutil.which("xsel"):
+        cmds.append(["xsel", "--clipboard", "--output"])
+    for cmd in cmds:
+        try:
+            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=1.5)
+            return out.decode("utf-8", errors="replace")
+        except Exception:
+            continue
+    return None
+
+
 def open_path(path: Path) -> None:
     """Cross-platform helper to open a folder or file in the OS default viewer."""
     target = str(path.resolve())
@@ -90,9 +229,21 @@ def open_path(path: Path) -> None:
         if os.name == "nt":
             os.startfile(target)  # type: ignore[attr-defined]
         elif sys.platform == "darwin":
-            subprocess.Popen(["open", target])
+            subprocess.Popen(["open", target], start_new_session=True)
         else:
-            subprocess.Popen(["xdg-open", target])
+            opener = shutil.which("xdg-open") or shutil.which("gio")
+            if opener and Path(opener).name == "gio":
+                cmd = [opener, "open", target]
+            elif opener:
+                cmd = [opener, target]
+            else:
+                raise FileNotFoundError("未找到 xdg-open 或 gio，请安装 xdg-utils")
+            subprocess.Popen(
+                cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
     except Exception as exc:
         messagebox.showerror("打开失败", f"无法打开路径:\n{target}\n\n{exc}")
 
@@ -409,8 +560,9 @@ class BlackboardGUI:
 
         tk.Label(r3, text="Py:", bg=BG_SURFACE, fg=FG_MUTED, font=(UI_FONT, 9)).pack(side="left", padx=(0, 4))
 
-        presets = list(self.prefs.get("python_presets") or ["python"])
-        selected_py = str(self.prefs.get("selected_python") or "python")
+        default_py = runner.default_python_executable()
+        presets = list(self.prefs.get("python_presets") or [default_py])
+        selected_py = str(self.prefs.get("selected_python") or default_py)
         if selected_py not in presets:
             presets.insert(0, selected_py)
 
@@ -899,8 +1051,9 @@ class BlackboardGUI:
         self._set_status("Token 计数已清零", ACCENT_CYAN)
 
     def _save_python_pref(self) -> None:
-        val = self.python_var.get().strip() or "python"
-        presets = list(self.prefs.get("python_presets") or ["python"])
+        default_py = runner.default_python_executable()
+        val = self.python_var.get().strip() or default_py
+        presets = list(self.prefs.get("python_presets") or [default_py])
         if val not in presets:
             presets.insert(0, val)
         self.prefs["python_presets"] = presets[:12]
@@ -909,9 +1062,13 @@ class BlackboardGUI:
         runner.save_local_prefs(self.prefs)
 
     def _copy_to_clipboard(self, text: str, status_msg: str) -> None:
-        self.root.clipboard_clear()
-        self.root.clipboard_append(text)
-        self.root.update()
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(text)
+            self.root.update()
+        except Exception:
+            pass
+        _linux_clipboard_write(text)
         self._set_status(status_msg, ACCENT_CYAN)
 
     def _set_detail_text(self, text: str) -> None:
@@ -1229,9 +1386,14 @@ class BlackboardGUI:
         if self.is_running:
             messagebox.showwarning("正在执行", "当前有任务正在执行，请完成后再解包入队。")
             return
+        raw = ""
         try:
             raw = self.root.clipboard_get()
         except Exception:
+            raw = _linux_clipboard_read() or ""
+        if not raw:
+            raw = _linux_clipboard_read() or ""
+        if not raw:
             messagebox.showwarning("剪贴板为空", "未读取到剪贴板文本，请先复制 AI 的回复内容。")
             return
 
@@ -1503,9 +1665,16 @@ class BlackboardGUI:
 
     def _apply_window_icon(self) -> None:
         try:
-            ico = Path(__file__).resolve().with_name("blackboard.ico")
-            if ico.exists() and os.name == "nt":
-                self.root.iconbitmap(default=str(ico))
+            here = Path(__file__).resolve().parent
+            if os.name == "nt":
+                ico = here / "blackboard.ico"
+                if ico.exists():
+                    self.root.iconbitmap(default=str(ico))
+            else:
+                png = here / "blackboard.png"
+                if png.exists():
+                    self._icon_photo = tk.PhotoImage(file=str(png))
+                    self.root.iconphoto(True, self._icon_photo)
         except Exception:
             pass
 
@@ -1653,7 +1822,9 @@ def main() -> None:
     args = parser.parse_args()
 
     initial_root = Path(args.root).resolve() if args.root else None
-    tk_root = tk.Tk()
+    tk_root = tk.Tk(className="TwinTub")
+    apply_linux_hidpi(tk_root)
+    resolve_platform_fonts(tk_root)
     BlackboardGUI(tk_root, initial_root=initial_root)
     tk_root.mainloop()
 
